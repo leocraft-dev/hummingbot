@@ -1,0 +1,11 @@
+########################################################
+###     Smart Trade Grid Strike strategy config      ###
+########################################################
+
+# Required fields for SimplePMMConfig
+exchange: binance_perpetual_testnet
+order_amount: 0.001
+bid_spread: 0.01
+ask_spread: 0.01
+order_refresh_time: 60
+price_type: mid_price

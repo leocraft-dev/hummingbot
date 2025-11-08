@@ -1,3 +1,6 @@
 *.yml
+!smart_trade_deepseek_config.yml
+!smart_trade_grid_strike_config.yml
 *.json
 .password_verification
+!smart_grid_strike_eth.yml
