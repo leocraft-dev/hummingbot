@@ -94,7 +94,7 @@ triple_barrier_config:
   stop_loss: 0.02  # 止损比例：2%（达到此亏损比例时自动止损）
   time_limit: 120  # 时间限制：null表示不设置时间限制
   trailing_stop: 0.01  # 追踪止损：null表示不使用追踪止损
-  
+
   # 订单类型配置（1=市价单MARKET, 2=限价单LIMIT, 3=限价只挂单LIMIT_MAKER, 4=市价限价单MARKET_LIMIT）
   open_order_type: 3  # 开仓订单类型：限价只挂单（LIMIT_MAKER，确保作为挂单方获得手续费返佣）
   take_profit_order_type: 3  # 止盈订单类型：限价只挂单（LIMIT_MAKER）

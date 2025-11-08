@@ -22,7 +22,7 @@ class SmartTradeDeepSeekConfig(StrategyV2ConfigBase):
 class SmartTradeDeepSeek(StrategyV2Base):
     """
     Smart Trade DeepSeek Strategy - Advanced grid trading with intelligent controls.
-    
+
     This strategy runs the Smart Grid Strike controller with:
     - Automatic cash out feature based on time or manual trigger
     - Global and per-controller drawdown protection
