@@ -1,0 +1,163 @@
+# =============================================================================
+# 分形模式学习系统 - 统一配置文件
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# 系统配置
+# -----------------------------------------------------------------------------
+system:
+  data_dir: "data"              # 数据根目录
+  log_dir: "logs"               # 日志目录
+  log_level: "INFO"             # 日志级别: DEBUG/INFO/WARNING/ERROR
+  max_workers: 8                # 最大并行工作进程
+
+# -----------------------------------------------------------------------------
+# 数据源配置
+# -----------------------------------------------------------------------------
+data_source:
+  exchange: "binance_perpetual"
+  trading_pair: "ETH-USDT"
+  timeframes: ["1m", "5m", "30m"]
+  
+  # 拉取模式
+  fetch_mode: "days"            # days/candles
+  days: 180                     # 按天数拉取
+  
+  incremental: true             # 增量拉取
+  cache_enabled: true           # 启用缓存
+  use_proxy: true               # 使用代理（从环境变量读取）
+
+# -----------------------------------------------------------------------------
+# 单元提取配置
+# -----------------------------------------------------------------------------
+extraction:
+  # 窗口模式
+  window_mode: "adaptive"       # adaptive/fixed
+  
+  # 自适应窗口配置
+  adaptive:
+    enabled: true
+    min_window: 20
+    max_window: 60
+    step: 4
+    method: "pan_matrix_profile"
+    significance_threshold: 0.8
+    normalize: true
+  
+  # 固定窗口配置（备用）
+  fixed:
+    window_size: 30
+    step_size: 5
+  
+  # 质量过滤
+  min_quality_score: 0.6
+  
+  # 特征提取
+  normalize_method: "minmax"    # minmax/zscore
+  remove_outliers: true
+  
+  # 结果标注
+  label_outcomes: true
+  outcome_horizon: 30
+
+# -----------------------------------------------------------------------------
+# 嵌套索引配置
+# -----------------------------------------------------------------------------
+nested_index:
+  pairs:                        # 要构建的尺度对
+    - parent: "5m"
+      child: "1m"
+    - parent: "30m"
+      child: "5m"
+  
+  boundary_buffer: 0.1          # 边界缓冲（10%）
+  min_overlap: 0.8              # 最小重叠率
+
+# -----------------------------------------------------------------------------
+# 验证配置
+# -----------------------------------------------------------------------------
+validation:
+  # 基础参数
+  min_child_count: 2            # 最小子单元数（用于位置组验证）
+  similarity_threshold: 0.8     # 相似度阈值（用于识别高相似度子单元）
+  
+  # 相似度计算
+  metrics:
+    - "cosine_similarity"
+    - "correlation"
+    - "shape_similarity"
+    - "dtw_distance"
+  
+  # 相似度权重配置（方案B：渐进式调整）
+  # 理论依据：
+  # 1. DTW权重提升：跨尺度形态伸缩匹配是分形自相似性验证的核心
+  # 2. Shape权重提升：拓扑结构预测是分形模式识别的本质
+  # 3. Cosine/Correlation降权：线性假设在非线性分形系统中权重应降低
+  # 4. Euclidean降权：逐点偏差在归一化后是次要指标
+  similarity_weights:
+    dtw: 0.30                   # DTW距离权重（目标40%，当前30%渐进调整）
+    shape: 0.22                 # 形态相似度权重（目标25%，当前22%渐进调整）
+    cosine: 0.20                # 余弦相似度权重（目标15%，当前20%渐进调整）
+    correlation: 0.20           # 相关系数权重（目标15%，当前20%渐进调整）
+    euclidean: 0.08             # 欧氏距离权重（目标5%，当前8%渐进调整）
+  
+  # DTW配置
+  dtw_config:
+    method: "soft_dtw"          # 方法: soft_dtw/standard_dtw
+    gamma: 0.1                  # Soft-DTW平滑参数（越小越接近标准DTW）
+    window_size: null           # 窗口约束（null表示使用序列长度的20%）
+  
+  # 位置分组
+  position_groups:
+    early: [0.0, 0.25]
+    mid: [0.25, 0.75]
+    late: [0.75, 1.0]
+  
+  # 评估标准（改进后，考虑形态相似度）
+  assessment:
+    strong_threshold:
+      composite: 0.75           # 综合得分阈值
+      shape: 0.90
+    medium_threshold:
+      composite: 0.65
+      shape: 0.80
+
+# -----------------------------------------------------------------------------
+# 数据格式配置
+# -----------------------------------------------------------------------------
+data_format:
+  raw_data: "parquet"           # K线数据格式
+  units: "parquet"              # 单元数据格式
+  nested: "json"                # 嵌套索引格式
+  reports: "json"               # 报告格式
+  compression: "snappy"         # 压缩算法
+
+# -----------------------------------------------------------------------------
+# MQTT配置（共享）
+# -----------------------------------------------------------------------------
+mqtt:
+  enabled: true                 # 全局MQTT开关
+  broker: "localhost"           # MQTT Broker地址
+  port: 1883                    # MQTT端口
+  username: ""                  # 用户名（可选）
+  password: ""                  # 密码（可选）
+  qos: 1                        # QoS级别（0/1/2）
+  
+  # 各控制器的topic配置
+  topics:
+    fractal_prediction: "hummingbot"      # FractalPrediction的base_topic
+    grid_status: "grid_status"            # AdaptiveBollGrid的topic_prefix
+  
+  # 发布间隔配置
+  publish_intervals:
+    fractal_prediction: 900     # 预测更新间隔（秒）
+    grid_status: 30             # 网格状态更新间隔（秒）
+
+# -----------------------------------------------------------------------------
+# 步骤控制（用于独立运行）
+# -----------------------------------------------------------------------------
+steps:
+  fetch_data: true              # 是否执行数据拉取
+  extract_units: true           # 是否提取单元
+  build_nested: true            # 是否构建嵌套索引
+  validate: true                # 是否验证
